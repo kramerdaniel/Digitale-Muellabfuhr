@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digitale Müllabfuhr</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"%3E%3Cdefs%3E%3ClinearGradient id="g" x1="0" y1="0" x2="1" y2="1"%3E%3Cstop offset="0" stop-color="%23ff3df2"/%3E%3Cstop offset="1" stop-color="%2322e4ff"/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x="8" y="8" width="240" height="240" rx="60" fill="url%28%23g%29"/%3E%3Crect x="52" y="78" width="152" height="104" rx="16" fill="%23fff"/%3E%3Cpath d="M60 90 L128 140 L196 90" fill="none" stroke="%2307060f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/%3E%3Ccircle cx="196" cy="74" r="26" fill="%23c6ff3d" stroke="%2307060f" stroke-width="8"/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff3df2'/%3E%3Cstop offset='1' stop-color='%2322e4ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M14 22l18 13 18-13v22H14z' fill='none' stroke='%2306060d' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#06060d; --ink:#f3f1ff; --muted:#9c98b8; --faint:#5d5a78;
+  --glass:rgba(20,18,38,.58); --glass-hi:rgba(34,30,62,.72); --line:rgba(255,255,255,.08);
+  --pink:#ff3df2; --cyan:#22e4ff; --lime:#c6ff3d; --amber:#ffb02e; --violet:#9b6bff; --red:#ff5d73;
+  --radius:22px;
+  --display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --text:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:var(--pink);color:#000}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* ---------- Hintergrund: Aurora + Raster + Körnung ---------- */
+.aurora{position:fixed;inset:-20vmax;z-index:-3;filter:blur(90px) saturate(140%);opacity:.55;pointer-events:none}
+.aurora i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;mix-blend-mode:screen;animation:drift 28s ease-in-out infinite alternate}
+.aurora i:nth-child(1){background:radial-gradient(circle,var(--pink),transparent 62%);left:5%;top:0}
+.aurora i:nth-child(2){background:radial-gradient(circle,var(--cyan),transparent 62%);right:0;top:20%;animation-duration:34s;animation-delay:-9s}
+.aurora i:nth-child(3){background:radial-gradient(circle,var(--violet),transparent 62%);left:30%;bottom:-10%;animation-duration:40s;animation-delay:-17s}
+.aurora i:nth-child(4){background:radial-gradient(circle,var(--lime),transparent 65%);right:25%;bottom:10%;width:30vmax;height:30vmax;opacity:.5;animation-duration:24s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8vmax,-6vmax) scale(1.15)}100%{transform:translate(-6vmax,7vmax) scale(.9)}}
+.grid-bg{position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 80%)}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.09;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- Grundlayout ---------- */
+.app{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh}
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 20px 60px -30px rgba(0,0,0,.8)}
+
+/* ---------- Seitenleiste ---------- */
+aside{position:sticky;top:0;height:100vh;padding:22px 16px 18px 22px;display:flex;flex-direction:column;gap:18px}
+.brand{padding:6px 8px 2px}
+.brand h1{margin:0;font:700 30px/0.95 var(--display);letter-spacing:-.02em;text-transform:uppercase;
+  background:linear-gradient(100deg,var(--pink),var(--violet) 35%,var(--cyan) 65%,var(--lime));background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s linear infinite}
+.brand h1 span{display:block;font-size:30px}
+.brand h1{font-size:27px}.brand h1 span{font-size:27px}
+@keyframes shine{to{background-position:250% 0}}
+.brand p{margin:8px 0 0;color:var(--muted);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+.side-label{display:flex;justify-content:space-between;align-items:center;color:var(--faint);font:600 11px var(--display);letter-spacing:.2em;text-transform:uppercase;padding:0 8px}
+.accounts{display:flex;flex-direction:column;gap:8px;overflow-y:auto;overflow-x:hidden;padding:2px 2px 6px;margin:0 -2px}
+.acc{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:12px 12px 12px 14px;border-radius:16px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);text-align:left;transition:transform .18s,background .18s,border-color .18s}
+.acc:hover{transform:translateX(3px);background:rgba(255,255,255,.06)}
+.acc.active{border-color:var(--c);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 22%,transparent),rgba(255,255,255,.03));box-shadow:0 0 30px -12px var(--c)}
+.acc .dot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+.acc.loading .dot{animation:pulse 1s ease-in-out infinite}
+.acc.error .dot{background:var(--red);box-shadow:0 0 12px var(--red)}
+@keyframes pulse{50%{transform:scale(.55);opacity:.5}}
+.acc .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc .sub{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc .sub.err{color:var(--red)}
+.badge{min-width:28px;padding:3px 9px;border-radius:999px;font:700 12px var(--display);text-align:center;background:var(--c);color:#07060f}
+.badge.zero{background:rgba(255,255,255,.08);color:var(--muted)}
+.acc .edit{position:absolute;right:6px;top:6px;opacity:0;border:0;background:rgba(0,0,0,.4);border-radius:8px;width:24px;height:24px;display:grid;place-items:center;transition:opacity .15s}
+.acc:hover .edit{opacity:1}
+.acc.all{--c:var(--ink)}
+.acc .caret{position:absolute;left:-2px;top:50%;width:14px;margin-top:-8px;height:16px;display:grid;place-items:center;color:var(--faint);font-size:10px;transition:transform .15s}
+.acc.open .caret{transform:rotate(90deg);color:var(--c)}
+.tree{display:flex;flex-direction:column;gap:1px;margin:-4px 0 4px 14px;padding:4px 0 4px 6px;border-left:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.fold{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border:1px solid transparent;border-radius:10px;background:none;text-align:left;color:var(--muted);font-size:13px;transition:background .12s,color .12s}
+.fold:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.fold.active{color:var(--ink);background:color-mix(in srgb,var(--c) 18%,transparent);border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.fold .ico{flex:none;width:18px;text-align:center;font-size:13px}
+.fold .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold .cnt{flex:none;font:700 11px var(--display);padding:1px 7px;border-radius:999px;background:var(--c);color:#07060f}
+.fold .cnt.tot{background:none;color:var(--faint);font-weight:500}
+.fold.dis{opacity:.45;cursor:default}.fold.dis:hover{background:none;color:var(--muted)}
+.fold.err{color:var(--red);opacity:1;white-space:normal}
+.fold.drop{background:color-mix(in srgb,var(--lime) 20%,transparent);border:1px dashed var(--lime);color:var(--ink)}
+.fold.drop.bad{background:color-mix(in srgb,var(--red) 18%,transparent);border-color:var(--red)}
+.fold.newf{color:var(--faint);font-size:12px}.fold.newf:hover{color:var(--lime)}
+.mail.dragging{opacity:.45}
+.dragghost{position:fixed;top:-200px;left:0;padding:8px 14px;border-radius:12px;background:var(--lime);color:#07060f;font:700 13px var(--display)}
+dialog.wide{max-width:min(820px,94vw)}
+.cmp{display:grid;grid-template-columns:70px 1fr;gap:8px 12px;align-items:center}
+.cmp label{color:var(--muted);font-size:13px}
+.cmp input,.cmp textarea{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);outline:0}
+.cmp input:focus,.cmp textarea:focus{border-color:var(--cyan)}
+.cmp textarea{grid-column:1/-1;min-height:min(46vh,420px);resize:vertical;font:14px/1.55 var(--text);white-space:pre-wrap}
+.cmp .from{color:var(--muted);font-size:13px}
+.cmp .from-row{display:flex;gap:10px;align-items:center;min-width:0}
+.cmp select{padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);outline:0;max-width:50%}
+.cmp select option{background:#1b1f2a}
+.top-actions .compose{white-space:nowrap}
+.cmp-files{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1.5px dashed rgba(255,255,255,.16);border-radius:12px;color:var(--faint);font-size:13px;min-height:48px}
+.cmp-files.over{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 8%,transparent)}
+.cmp-files .att button{border:0;background:none;color:var(--red);padding:0 0 0 4px;font-weight:700}
+.mv-rows{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center}
+.mv-rows label{color:var(--muted);font-size:13px}
+.mv-rows select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);outline:0}
+.mv-rows select option{background:#151327}
+.mv-note{color:var(--muted);font-size:12.5px;margin:14px 0 0}
+.acc.all .dot{background:conic-gradient(var(--pink),var(--cyan),var(--lime),var(--amber),var(--pink));box-shadow:none}
+.add-acc{border:1.5px dashed rgba(255,255,255,.18);background:transparent;border-radius:16px;padding:12px;color:var(--muted);font-weight:600;transition:all .2s}
+.add-acc:hover{border-color:var(--lime);color:var(--lime);box-shadow:0 0 24px -8px var(--lime)}
+.side-foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.icon-btn{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;width:38px;height:38px;display:grid;place-items:center;transition:all .2s}
+.icon-btn:hover{background:rgba(255,255,255,.1);transform:rotate(-8deg)}
+
+/* ---------- Hauptbereich ---------- */
+main{padding:26px 30px 40px 14px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.top{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.hello h2{margin:0;font:700 clamp(32px,4vw,52px)/1 var(--display);letter-spacing:-.03em}
+.hello h2 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hello p{margin:8px 0 0;color:var(--muted)}
+.top-actions{margin-left:auto;display:flex;gap:12px;align-items:center}
+.search{display:flex;align-items:center;gap:10px;padding:0 16px;height:48px;width:min(360px,38vw);border-radius:999px}
+.search input{flex:1;background:none;border:0;outline:0;font-size:15px}
+.search input::placeholder{color:var(--faint)}
+.kbd{font:600 11px var(--display);color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.refresh{position:relative;width:52px;height:52px;border-radius:50%;border:0;display:grid;place-items:center;color:#07060f;
+  background:conic-gradient(from 0deg,var(--pink),var(--violet),var(--cyan),var(--lime),var(--pink));box-shadow:0 0 36px -6px var(--pink);transition:transform .2s}
+.refresh:hover{transform:scale(1.07) rotate(20deg)}
+.refresh svg{width:24px;height:24px}
+.refresh.spin svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Kennzahlen ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{position:relative;padding:18px 20px;overflow:hidden;min-height:138px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s}
+.kpi:hover{transform:translateY(-4px) rotate(-.4deg)}
+.kpi .lbl{color:var(--muted);font:600 11px var(--display);letter-spacing:.2em;text-transform:uppercase;display:flex;justify-content:space-between}
+.kpi .num{font:700 56px/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.kpi .foot{color:var(--muted);font-size:12px}
+.kpi.hot{background:linear-gradient(135deg,rgba(255,61,242,.9),rgba(155,107,255,.85) 55%,rgba(34,228,255,.75));border-color:rgba(255,255,255,.25);color:#fff}
+.kpi.hot .lbl,.kpi.hot .foot{color:rgba(255,255,255,.85)}
+.kpi.hot .num{font-size:72px;text-shadow:0 6px 30px rgba(0,0,0,.25)}
+.kpi.hot::after{content:"";position:absolute;width:220px;height:220px;right:-70px;top:-90px;border-radius:50%;border:24px solid rgba(255,255,255,.14)}
+.kpi .spark{position:absolute;right:14px;bottom:14px;width:46%;height:54px;opacity:.9}
+.kpi .ring{position:absolute;right:16px;bottom:16px;width:64px;height:64px}
+
+/* ---------- Diagramme ---------- */
+.charts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card{padding:18px 20px}
+.card h3{margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;font:700 13px var(--display);letter-spacing:.18em;text-transform:uppercase}
+.card h3 small{font:400 12px var(--text);letter-spacing:0;text-transform:none;color:var(--faint)}
+.bars{width:100%;height:190px;display:block}
+.bars text{fill:var(--faint);font:11px var(--display)}
+.bars rect{transition:opacity .2s}
+.bars g:hover rect{opacity:.75}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--muted);font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--c)}
+.donut-wrap{display:grid;place-items:center;position:relative;height:190px}
+.donut-wrap svg{width:170px;height:170px;transform:rotate(-90deg)}
+.donut-wrap .center{position:absolute;text-align:center}
+.donut-wrap .center b{display:block;font:700 40px/1 var(--display)}
+.donut-wrap .center span{color:var(--muted);font-size:12px}
+.senders{display:flex;flex-direction:column;gap:10px}
+.sender{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.sender .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sender .c{font:700 13px var(--display);color:var(--muted)}
+.sender .bar{grid-column:1/-1;height:6px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+.sender .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--cyan),var(--lime))}
+.empty-mini{color:var(--faint);font-size:13px;padding:20px 0;text-align:center}
+
+/* ---------- Posteingang ---------- */
+.inbox{padding:8px 8px 8px}
+.inbox-head{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 12px 14px;margin:-8px -8px 0;border-radius:var(--radius) var(--radius) 16px 16px;
+  background:rgba(14,12,30,.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.folder-acts{display:flex;gap:8px;flex-wrap:wrap}
+.folder-acts .btn{padding:7px 14px;font-size:13px}
+.btn.dangerfill{background:var(--red);border-color:var(--red);color:#07060f;box-shadow:0 8px 26px -12px var(--red)}
+.btn.dangerfill:hover{filter:brightness(1.1);background:var(--red)}
+.inbox-head h3{margin:0 auto 0 0;font:700 22px var(--display);letter-spacing:-.01em}
+.inbox-head h3 small{color:var(--faint);font:400 13px var(--text);margin-left:8px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);padding:7px 14px;border-radius:999px;font-weight:600;font-size:13px;color:var(--muted);transition:all .18s}
+.chip:hover{color:var(--ink);border-color:rgba(255,255,255,.25)}
+.chip.on{background:var(--ink);color:#07060f;border-color:var(--ink)}
+.chip.on.glow{background:var(--lime);border-color:var(--lime);box-shadow:0 0 20px -4px var(--lime)}
+.list{display:flex;flex-direction:column}
+.day{padding:16px 14px 6px;color:var(--faint);font:700 11px var(--display);letter-spacing:.22em;text-transform:uppercase}
+.mail{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border-radius:16px;border:0;background:transparent;text-align:left;width:100%;
+  transition:background .15s,transform .15s;animation:rise .35s both}
+.mail:hover{background:rgba(255,255,255,.05);transform:translateX(4px)}
+.mail.sel{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,transparent),transparent 80%)}
+.mail::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--c);opacity:.0;transition:opacity .15s}
+.mail:hover::before,.mail.sel::before{opacity:1}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.avatar{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:700 16px var(--display);color:#07060f;
+  background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 40%,#fff));box-shadow:0 8px 24px -10px var(--c)}
+.avatar{position:relative;cursor:pointer;transition:transform .15s}
+.avatar::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;font:800 22px var(--display);color:#07060f;background:var(--lime);opacity:0;transform:scale(.6);transition:all .15s}
+.mail:hover .avatar:hover{transform:scale(1.06);outline:2px solid var(--lime);outline-offset:2px}
+.mail.picked{background:color-mix(in srgb,var(--lime) 12%,transparent)}
+.mail.picked .avatar::after{opacity:1;transform:none;box-shadow:0 0 18px -2px var(--lime)}
+.selbar{flex-basis:100%;display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:14px;
+  background:color-mix(in srgb,var(--lime) 8%,transparent);border:1px solid color-mix(in srgb,var(--lime) 45%,transparent)}
+.selbar.on{display:flex;animation:selin .18s both}
+@keyframes selin{from{opacity:0;transform:translateY(-6px)}}
+.selbar b{font:700 15px var(--display);color:var(--lime);margin:0 8px 0 4px}
+.selbar .btn{padding:7px 12px;font-size:13px}
+.hint-sel{color:var(--faint);font-size:12px;padding:0 14px 6px}
+.mail .who{display:flex;align-items:center;gap:8px;min-width:0}
+.mail .who b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail .tag{flex:none;font:600 10px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:6px;padding:1px 6px}
+.mail .subj{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mail .when{color:var(--faint);font:500 12px var(--display);text-align:right;white-space:nowrap}
+.mail.unread .who b{font-weight:700;color:#fff}
+.mail.unread .subj{color:var(--ink)}
+.mail.unread .when::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);margin-right:8px;vertical-align:1px}
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+.empty .big{font:700 64px/1 var(--display);background:linear-gradient(90deg,var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.more{margin:10px auto 6px;display:block}
+
+/* ---------- Lesebereich ---------- */
+.scrim{position:fixed;inset:0;background:rgba(3,2,10,.55);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:14px;right:14px;bottom:14px;width:min(760px,62vw);z-index:21;display:flex;flex-direction:column;
+  transform:translateX(110%);transition:transform .38s cubic-bezier(.2,.9,.2,1);background:var(--glass-hi);overflow:hidden}
+.drawer.on{transform:none}
+.drawer .stripe{height:5px;background:linear-gradient(90deg,var(--c),var(--cyan),var(--lime))}
+.drawer header{padding:22px 26px 16px;border-bottom:1px solid var(--line)}
+.drawer h2{margin:0 0 14px;font:700 26px/1.15 var(--display);letter-spacing:-.01em}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+.meta dt{color:var(--faint)}
+.meta dd{margin:0;color:var(--muted);word-break:break-word}
+.d-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:12px;padding:9px 16px;font-weight:600;transition:all .18s}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.primary{background:linear-gradient(90deg,var(--pink),var(--violet));border-color:transparent;color:#fff;box-shadow:0 8px 30px -10px var(--pink)}
+.btn.primary:hover{filter:brightness(1.12)}
+.btn.lime{background:var(--lime);color:#07060f;border-color:var(--lime)}
+.btn.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.atts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.att{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(34,228,255,.08);border:1px solid rgba(34,228,255,.3);color:var(--cyan);text-decoration:none;font-size:13px}
+.att:hover{background:rgba(34,228,255,.18)}
+.att small{color:var(--muted)}
+.drawer .body{flex:1;overflow:auto;padding:22px 26px 30px;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.65;color:#e4e1f7}
+.loader{display:flex;gap:6px;padding:30px 26px}
+.loader i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--pink));animation:pulse .9s infinite}
+.loader i:nth-child(2){animation-delay:.15s}.loader i:nth-child(3){animation-delay:.3s}
+
+/* ---------- Dialoge ---------- */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(560px,92vw);width:100%}
+dialog::backdrop{background:rgba(3,2,10,.6);backdrop-filter:blur(6px)}
+dialog .glass{padding:26px 28px;background:var(--glass-hi)}
+dialog h2{margin:0 0 18px;font:700 26px var(--display)}
+.form{display:grid;grid-template-columns:140px 1fr;gap:10px 14px;align-items:center}
+.form label{color:var(--muted);font-size:13px}
+.form input,.form select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);outline:0;transition:border-color .15s}
+.form input:focus,.form select:focus{border-color:var(--cyan)}
+.form select option{background:#151327}
+.row2{display:grid;grid-template-columns:1fr 120px;gap:10px}
+.hint{grid-column:1/-1;font-size:12.5px;color:var(--muted);background:rgba(198,255,61,.07);border:1px solid rgba(198,255,61,.25);border-radius:12px;padding:10px 12px;display:none}
+.hint.on{display:block}
+.dlg-actions{display:flex;gap:8px;margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
+.dlg-actions .left{margin-right:auto}
+.switch{position:relative;width:52px;height:30px;border-radius:999px;background:rgba(255,255,255,.12);border:0;transition:background .2s}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.switch[aria-checked=true]{background:var(--lime)}
+.switch[aria-checked=true]::after{transform:translateX(22px);background:#07060f}
+.acc-order{display:flex;flex-direction:column;gap:6px;grid-column:1/-1}
+.acc-order div{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
+.acc-order div span{flex:1}
+.acc-order button{border:0;background:rgba(255,255,255,.08);border-radius:8px;width:28px;height:28px}
+
+/* ---------- Meldungen ---------- */
+.toasts{position:fixed;right:22px;bottom:22px;display:flex;flex-direction:column;gap:10px;z-index:50}
+.toast{padding:12px 18px;border-radius:14px;background:#15122a;border:1px solid var(--line);box-shadow:0 14px 40px -12px #000;animation:toast .35s cubic-bezier(.2,1.4,.4,1);max-width:420px}
+.toast.ok{border-color:var(--lime);box-shadow:0 0 30px -10px var(--lime)}
+.toast.err{border-color:var(--red);box-shadow:0 0 30px -10px var(--red)}
+@keyframes toast{from{transform:translateY(20px) scale(.9);opacity:0}}
+
+/* ---------- Willkommen ---------- */
+.welcome{padding:48px 40px;text-align:center}
+.welcome .big{font:700 clamp(40px,6vw,84px)/.95 var(--display);letter-spacing:-.04em;background:linear-gradient(100deg,var(--pink),var(--cyan),var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+.welcome p{color:var(--muted);max-width:520px;margin:16px auto 24px}
+
+@media (max-width:1180px){.charts{grid-template-columns:1fr 1fr}.charts .wide{grid-column:1/-1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.app{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:14px}.drawer{width:auto;left:14px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="glass" style="border-radius:0 28px 28px 0;border-left:0">
+    <div class="brand"><h1>Digitale<span>Müllabfuhr</span></h1><p>Alle Postfächer · ein Blick</p></div>
+    <div class="side-label"><span>Postfächer</span><span id="acc-count"></span></div>
+    <div class="accounts" id="accounts"></div>
+    <button class="add-acc" id="add-acc">+ Postfach hinzufügen</button>
+    <div class="side-foot">
+      <button class="icon-btn" id="open-settings" title="Einstellungen" aria-label="Einstellungen">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+      <button class="icon-btn" id="open-archive" title="Ablage öffnen (gespeicherte Mails)" aria-label="Ablage öffnen">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </button>
+      <div id="last-refresh">Noch nicht abgerufen</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <div class="hello"><h2 id="greet">Hallo.</h2><p id="today"></p></div>
+      <div class="top-actions">
+        <button class="btn primary compose" id="compose" title="Neue Mail schreiben (N)">✎ Neue Mail</button>
+        <label class="search glass">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--faint)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" placeholder="Absender oder Betreff suchen" autocomplete="off">
+          <span class="kbd">/</span>
+        </label>
+        <button class="refresh" id="refresh" title="Jetzt abrufen (R)" aria-label="Jetzt abrufen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <section id="dash">
+      <div class="kpis">
+        <div class="kpi glass hot"><div class="lbl">Ungelesen</div><div class="num" id="k-unread">0</div><div class="foot" id="k-unread-f">in allen Postfächern</div></div>
+        <div class="kpi glass"><div class="lbl">Heute</div><div class="num" id="k-today">0</div><div class="foot" id="k-today-f">neu seit Mitternacht</div><svg class="spark" id="spark" viewBox="0 0 140 54" preserveAspectRatio="none"></svg></div>
+        <div class="kpi glass"><div class="lbl">Geladen</div><div class="num" id="k-total">0</div><div class="foot" id="k-total-f">Nachrichten</div></div>
+        <div class="kpi glass"><div class="lbl">Online</div><div class="num" id="k-online">0/0</div><div class="foot" id="k-online-f">Postfächer erreichbar</div><svg class="ring" id="ring" viewBox="0 0 64 64"></svg></div>
+      </div>
+      <div class="charts" style="margin-top:16px">
+        <div class="card glass wide"><h3>Eingang <small>letzte 14 Tage · geladene Mails</small></h3><svg class="bars" id="bars" viewBox="0 0 700 190" preserveAspectRatio="none"></svg><div class="legend" id="legend"></div></div>
+        <div class="card glass"><h3>Ungelesen <small>je Postfach</small></h3><div class="donut-wrap"><svg id="donut" viewBox="0 0 42 42"></svg><div class="center"><b id="donut-n">0</b><span>offen</span></div></div></div>
+        <div class="card glass"><h3>Top-Absender <small>geladene Mails</small></h3><div class="senders" id="senders"></div></div>
+      </div>
+    </section>
+
+    <section class="inbox glass" id="inbox">
+      <div class="inbox-head">
+        <h3 id="inbox-title">Posteingang<small id="inbox-count"></small></h3>
+        <div class="folder-acts" id="folder-acts"></div>
+        <button class="chip" id="f-pickall" title="Alle Mails dieser Ansicht auswählen (Strg+A)">Alle auswählen</button>
+        <button class="chip" id="f-unread">Nur ungelesene</button>
+      <div class="selbar" id="selbar" role="toolbar" aria-label="Auswahl">
+        <b id="sel-n"></b>
+        <button class="btn" id="sel-all">Alle auswählen</button>
+        <button class="btn" id="sel-arch" title="Ausgewählte als .eml speichern">⤓ Ablegen</button>
+        <button class="btn" id="sel-archdel" title="Speichern und auf dem Server in den Papierkorb verschieben">⤓ Ablegen &amp; löschen</button>
+        <button class="btn" id="sel-nospam" title="Kein Spam: zurück in den Posteingang verschieben">✓ Kein Spam</button>
+        <button class="btn" id="sel-move" title="Auf dem Server in einen anderen Ordner verschieben (V)">↪ Verschieben …</button>
+        <button class="btn danger" id="sel-del" title="Auf dem Server in den Papierkorb verschieben (Entf)">🗑 Löschen</button>
+        <button class="btn" id="sel-none" title="Auswahl aufheben (Esc)">✕</button>
+      </div>
+      </div>
+      <div class="hint-sel" id="hint-sel">Tipp: Auf das Symbol links klicken oder Strg+Klick wählt Mails aus, Umschalt+Klick einen Bereich, Strg+A alle. Die Knöpfe erscheinen dann hier oben. Mails lassen sich auf einen Ordner links ziehen.</div>
+      <div class="list" id="list"></div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<article class="drawer glass" id="drawer" aria-hidden="true"></article>
+
+<dialog id="dlg-acc"><form class="glass" method="dialog" id="acc-form">
+  <h2 id="acc-title">Postfach hinzufügen</h2>
+  <div class="form">
+    <label for="f-preset">Anbieter</label><select id="f-preset"></select>
+    <label for="f-name">Anzeigename</label><input id="f-name" placeholder="z. B. WEB.DE privat">
+    <label for="f-user">E-Mail / Benutzer</label><input id="f-user" autocomplete="off">
+    <label for="f-pw">Passwort</label><input id="f-pw" type="password" autocomplete="new-password">
+    <label for="f-host">IMAP-Server</label>
+    <div class="row2"><input id="f-host"><input id="f-port" inputmode="numeric" aria-label="Port"></div>
+    <label for="f-sec">Verbindung</label><select id="f-sec"><option>SSL</option><option>STARTTLS</option></select>
+    <label for="f-folder">Ordner</label><input id="f-folder" value="INBOX">
+    <label for="f-shost">Postausgang (SMTP)</label>
+    <div class="row2"><input id="f-shost" placeholder="z. B. smtp.web.de"><input id="f-sport" inputmode="numeric" aria-label="SMTP-Port"></div>
+    <label for="f-ssec">SMTP-Verbindung</label><select id="f-ssec"><option>STARTTLS</option><option>SSL</option></select>
+    <label for="f-fname">Absendername</label><input id="f-fname" placeholder="z. B. Erika Mustermann (optional)">
+    <div class="hint" id="f-hint"></div>
+  </div>
+  <div class="dlg-actions">
+    <button type="button" class="btn danger left" id="acc-del">Entfernen</button>
+    <button type="button" class="btn" id="acc-test">Verbindung testen</button>
+    <button type="button" class="btn" id="acc-cancel">Abbrechen</button>
+    <button type="button" class="btn primary" id="acc-save">Speichern</button>
+  </div>
+</form></dialog>
+
+<dialog id="dlg-set"><form class="glass" method="dialog">
+  <h2>Einstellungen</h2>
+  <div class="form">
+    <label for="s-limit">Mails je Postfach</label><input id="s-limit" type="number" min="10" max="1000" step="10">
+    <label for="s-int">Auto-Abruf (min)</label><input id="s-int" type="number" min="0" max="240" title="0 = aus">
+    <label>Mit Windows starten</label><div><button type="button" class="switch" id="s-auto" role="switch" aria-checked="false" aria-label="Mit Windows starten"></button></div>
+    <label>Reihenfolge</label><div></div>
+    <div class="acc-order" id="s-order"></div>
+  </div>
+  <div class="dlg-actions">
+    <button type="button" class="btn" id="set-cancel">Schließen</button>
+    <button type="button" class="btn primary" id="set-save">Speichern</button>
+  </div>
+</form></dialog>
+
+<dialog id="dlg-reply" class="wide"><form class="glass" method="dialog" id="rp-form">
+  <h2 id="rp-title">Antworten</h2>
+  <div class="cmp">
+    <label for="rp-acc">Von</label><div class="from-row"><select id="rp-acc" aria-label="Absender-Postfach" hidden></select><div class="from" id="rp-from"></div></div>
+    <label for="rp-to">An</label><input id="rp-to" autocomplete="off">
+    <label for="rp-cc">Cc</label><input id="rp-cc" autocomplete="off" placeholder="optional">
+    <label for="rp-subj">Betreff</label><input id="rp-subj" autocomplete="off">
+    <textarea id="rp-text" aria-label="Text der Mail"></textarea>
+    <div class="cmp-files" id="rp-files"></div>
+  </div>
+  <div class="dlg-actions">
+    <button type="button" class="btn left" id="rp-attach">📎 Datei anhängen</button>
+    <input type="file" id="rp-file" multiple hidden>
+    <button type="button" class="btn" id="rp-cancel">Verwerfen</button>
+    <button type="button" class="btn primary" id="rp-send" title="Senden (Strg+Enter)">➤ Senden</button>
+  </div>
+</form></dialog>
+
+<dialog id="dlg-move"><form class="glass" method="dialog">
+  <h2 id="mv-title">In Ordner verschieben</h2>
+  <div class="mv-rows" id="mv-rows"></div>
+  <p class="mv-note" id="mv-note">Verschoben wird auf dem Server; die Webmail zeigt die Mails danach im neuen Ordner.</p>
+  <div class="dlg-actions">
+    <button type="button" class="btn" id="mv-cancel">Abbrechen</button>
+    <button type="button" class="btn primary" id="mv-ok">Verschieben</button>
+  </div>
+</form></dialog>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+// ---------- Zugang ----------
+const qs = new URLSearchParams(location.search);
+let TOKEN = qs.get("t") || sessionStorage.getItem("ms-token") || "";
+if (qs.get("t")) sessionStorage.setItem("ms-token", TOKEN);  // Schlüssel bleibt in der Adresse, damit F5 funktioniert
+
+async function api(path, body) {
+  const opt = { headers: { "X-Token": TOKEN } };
+  if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const err = new Error(data.error || ("Fehler " + r.status)); err.code = data.code; throw err; }
+  return data;
+}
+
+// ---------- Hilfen ----------
+const $ = s => document.querySelector(s);
+const COLORS = ["#ff3df2", "#22e4ff", "#c6ff3d", "#ffb02e", "#9b6bff", "#ff5d73", "#3dffa8", "#ff8a3d"];
+const colorOf = i => COLORS[i % COLORS.length];
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.entries(v).forEach(([p, x]) => e.style.setProperty(p, x));
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+}
+const svg = (tag, attrs) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+function toast(text, kind = "") {
+  const t = h("div", { class: "toast " + kind }, text);
+  $("#toasts").append(t);
+  setTimeout(() => { t.style.transition = "opacity .4s"; t.style.opacity = 0; setTimeout(() => t.remove(), 400); }, 4200);
+}
+const dayKey = d => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+function rel(d) {
+  const s = (Date.now() - d) / 1000;
+  if (s < 60) return "gerade eben";
+  if (s < 3600) return "vor " + Math.floor(s / 60) + " min";
+  if (dayKey(d) === dayKey(new Date())) return d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  if (s < 6 * 86400) return d.toLocaleDateString("de-DE", { weekday: "short" }) + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
+function dayLabel(d) {
+  const t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1);
+  if (dayKey(d) === dayKey(t)) return "Heute";
+  if (dayKey(d) === dayKey(y)) return "Gestern";
+  return d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+}
+function initials(name) {
+  const p = (name || "?").replace(/["'<>]/g, "").split(/[\s@._-]+/).filter(Boolean);
+  return ((p[0] || "?")[0] + (p.length > 1 ? p[1][0] : "")).toUpperCase();
+}
+function countUp(el, to, suffix = "") {
+  const from = parseInt(el.dataset.v || "0", 10); el.dataset.v = to;
+  if (from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to + suffix; return; }
+  const t0 = performance.now(), dur = 700;
+  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e) + suffix; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+// ---------- Zustand ----------
+let S = { accounts: [], mails: [], loading: false, settings: {} };
+let filter = { account: null, unread: false, q: "" };
+let shown = 150, openKey = null, firstLoad = true, knownKeys = new Set(), presets = null;
+const keyOf = m => m.account + "\u001f" + m.folder + "\u001f" + m.uid;
+const picked = new Set(); let lastPick = null;
+// Ordneransicht: null = gemeinsamer Posteingang (S.mails); sonst ein Ordner eines Postfachs
+let view = null, viewSeq = 0;
+const FT = {};          // Ordnerbaum je Postfach: { open, loading, folders, inbox, error }
+let drag = null;        // Mails, die gerade gezogen werden
+const curMails = () => view ? view.mails : S.mails;
+const ICONS = { inbox: "📥", drafts: "📝", sent: "📤", junk: "⚠️", trash: "🗑️", archive: "🗄️", all: "📚", flagged: "⭐" };
+const folderIcon = f => !f.selectable ? "📂" : ICONS[f.special] || "📁";
+const accColor = name => { const a = S.accounts.find(x => x.name === name); return a ? colorOf(a.color) : "#888"; };
+
+async function poll() {
+  try {
+    const st = await api("/api/state");
+    st.mails.forEach(m => m.d = new Date(m.date));
+    const wasLoading = S.loading;
+    S = st;
+    if (wasLoading && !st.loading) {
+      const fresh = st.mails.filter(m => m.unread && !knownKeys.has(keyOf(m)));
+      if (!firstLoad && fresh.length) toast(fresh.length === 1 ? "1 neue Mail: " + fresh[0].subject : fresh.length + " neue Mails", "ok");
+      const errs = st.accounts.filter(a => a.state === "error");
+      errs.forEach(a => toast(a.name + ": " + a.error, "err"));
+      firstLoad = false;
+    }
+    if (!st.loading) knownKeys = new Set(st.mails.map(keyOf));
+    if (view && !st.accounts.some(a => a.name === view.account)) view = null;
+    if (!drag) render();
+  } catch (e) { $("#last-refresh").textContent = "Verbindung zur Digitalen Müllabfuhr getrennt"; }
+  clearTimeout(poll.t); poll.t = setTimeout(poll, S.loading ? 1200 : 15000);
+}
+
+async function refresh() {
+  try { await api("/api/refresh", {}); S.loading = true; render(); clearTimeout(poll.t); poll.t = setTimeout(poll, 600); }
+  catch (e) { toast(e.message, "err"); }
+  Object.keys(FT).forEach(n => FT[n].open && loadFolders(n));
+  if (view) openFolder(view.account, view.node, true);
+}
+
+// ---------- Ordner ----------
+async function loadFolders(name) {
+  const ft = FT[name] ||= { open: false, folders: null };
+  ft.loading = true; ft.error = null;
+  const p = ft.pending = api(`/api/folders?account=${encodeURIComponent(name)}`).then(r => {
+    if (ft.pending !== p) return ft;
+    ft.folders = r.folders; ft.inbox = r.inbox; ft.loading = false; return ft;
+  }).catch(e => { if (ft.pending === p) { ft.error = e.message; ft.loading = false; } return ft; })
+    .finally(() => renderAccounts());
+  renderAccounts();
+  return p;
+}
+const ensureFolders = name => FT[name]?.folders ? Promise.resolve(FT[name]) : FT[name]?.pending && FT[name].loading ? FT[name].pending : loadFolders(name);
+function openTree(name, on = true) {
+  const ft = FT[name] ||= { open: false, folders: null };
+  ft.open = on;
+  if (on && !ft.folders && !ft.loading) loadFolders(name); else renderAccounts();
+}
+function setInbox(name) {
+  if (view || filter.account !== name) { picked.clear(); lastPick = null; }
+  view = null; filter.account = name; shown = 150;
+}
+async function openFolder(account, node, quiet) {
+  const ft = FT[account];
+  if (ft && node.name === ft.inbox) { setInbox(account); render(); return; }
+  if (!quiet) { picked.clear(); lastPick = null; }
+  const seq = ++viewSeq;
+  view = { account, folder: node.name, label: node.label, path: node.path, special: node.special, node,
+    mails: quiet && view ? view.mails : [], loading: true };
+  shown = quiet ? shown : 150; filter.account = account;
+  render();
+  try {
+    const r = await api(`/api/folder?account=${encodeURIComponent(account)}&folder=${encodeURIComponent(node.name)}`);
+    if (seq !== viewSeq) return;
+    r.mails.forEach(m => m.d = new Date(m.date));
+    view.mails = r.mails; view.loading = false;
+  } catch (e) {
+    if (seq !== viewSeq) return;
+    view.loading = false; view.error = e.message; toast(account + " · " + node.label + ": " + e.message, "err");
+  }
+  if (!drag) render();
+}
+const isInboxView = name => !view && filter.account === name;
+function folderNode(account, name) { return (FT[account]?.folders || []).find(f => f.name === name); }
+function bumpUnseen(account, folder, delta) {
+  const f = folderNode(account, folder); if (f && f.unseen != null) f.unseen = Math.max(0, f.unseen + delta);
+}
+async function newFolder(account) {
+  const name = prompt(`Neuer Ordner im Postfach ${account}:\n(wird auf oberster Ebene angelegt)`);
+  if (!name || !name.trim()) return null;
+  try {
+    const r = await api("/api/folder/create", { account, name: name.trim() });
+    toast(`Ordner „${name.trim()}“ angelegt`, "ok");
+    await loadFolders(account);
+    return r.name;
+  } catch (e) { toast(e.message, "err"); return null; }
+}
+
+// ---------- Darstellung ----------
+function render() {
+  renderHeader(); renderAccounts(); renderKpis(); renderBars(); renderDonut(); renderSenders(); renderList();
+}
+
+function renderHeader() {
+  const hr = new Date().getHours();
+  const g = hr < 5 ? "Gute Nacht" : hr < 11 ? "Guten Morgen" : hr < 17 ? "Hallo" : hr < 22 ? "Guten Abend" : "Gute Nacht";
+  const unread = S.mails.filter(m => m.unread).length;
+  const greet = $("#greet"); greet.textContent = g + ", ";
+  greet.append(h("em", {}, unread ? unread + " warten." : "alles gelesen."));
+  $("#today").textContent = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("#refresh").classList.toggle("spin", S.loading);
+  $("#last-refresh").textContent = S.loading ? "Rufe Postfächer ab …" :
+    S.last_refresh ? "Abgerufen " + new Date(S.last_refresh).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) +
+      (S.settings.interval_min ? " · alle " + S.settings.interval_min + " min" : "") : "Noch nicht abgerufen";
+  document.title = unread ? `(${unread}) Digitale Müllabfuhr` : "Digitale Müllabfuhr";
+}
+
+function renderAccounts() {
+  const box = $("#accounts"); box.textContent = "";
+  $("#acc-count").textContent = S.accounts.length || "";
+  const total = S.mails.filter(m => m.unread).length;
+  box.append(h("button", { class: "acc all" + (filter.account === null && !view ? " active" : ""), onclick: () => { if (view || filter.account) { picked.clear(); lastPick = null; } view = null; filter.account = null; shown = 150; render(); } },
+    h("span", { class: "dot" }), h("div", {}, h("div", { class: "nm" }, "Alle Postfächer"), h("div", { class: "sub" }, S.mails.length + " Nachrichten")),
+    h("span", { class: "badge" + (total ? "" : " zero"), style: { "--c": "var(--ink)" } }, total)));
+  S.accounts.forEach(a => {
+    const c = colorOf(a.color);
+    const n = S.mails.filter(m => m.account === a.name && m.unread).length;
+    const sub = a.state === "error" ? h("div", { class: "sub err", title: a.error }, "Fehler: " + a.error)
+      : h("div", { class: "sub" }, a.state === "loading" ? "wird abgerufen …" : a.user);
+    const ft = FT[a.name], open = !!ft?.open;
+    box.append(h("button", { class: `acc ${a.state}` + (filter.account === a.name && !view ? " active" : "") + (open ? " open" : ""), style: { "--c": c },
+        title: "Posteingang zeigen und Ordner aufklappen", "aria-expanded": String(open),
+        onclick: () => {
+          if (isInboxView(a.name) && open) { openTree(a.name, false); if (picked.size) clearSel(); filter.account = null; shown = 150; render(); return; }
+          setInbox(a.name); openTree(a.name, true); render();
+        },
+        ondragenter: () => { if (drag && !open) openTree(a.name, true); } },
+      h("span", { class: "caret", role: "button", title: open ? "Ordner zuklappen" : "Ordner aufklappen",
+        onclick: e => { e.stopPropagation(); openTree(a.name, !open); } }, "▶"),
+      h("span", { class: "dot" }), h("div", { style: { "min-width": "0" } }, h("div", { class: "nm" }, a.name), sub),
+      h("span", { class: "badge" + (n ? "" : " zero") }, n),
+      h("span", { class: "edit", title: "Bearbeiten", role: "button", onclick: e => { e.stopPropagation(); openAccount(a); } }, "✎")));
+    if (open) box.append(renderTree(a, c));
+  });
+}
+
+function renderTree(a, c) {
+  const ft = FT[a.name], box = h("div", { class: "tree", style: { "--c": c }, role: "tree", "aria-label": "Ordner von " + a.name });
+  if (ft.error) box.append(h("div", { class: "fold dis err", title: ft.error }, "Ordner nicht lesbar: " + ft.error));
+  if (!ft.folders) { if (!ft.error) box.append(h("div", { class: "fold dis" }, "Ordner werden geladen …")); return box; }
+  ft.folders.forEach(f => {
+    const active = view ? view.account === a.name && view.folder === f.name : isInboxView(a.name) && f.name === ft.inbox;
+    const cnt = f.unseen ? h("span", { class: "cnt", title: `${f.unseen} ungelesen, ${f.total ?? "?"} insgesamt` }, f.unseen)
+      : f.total ? h("span", { class: "cnt tot", title: `${f.total} insgesamt` }, f.total) : null;
+    const el = h("button", { class: "fold" + (f.selectable ? "" : " dis") + (active ? " active" : ""), role: "treeitem",
+        style: { "padding-left": (10 + f.depth * 16) + "px" }, title: f.selectable ? f.path : f.path + " (enthält nur Unterordner)",
+        "aria-disabled": f.selectable ? null : "true", "data-folder": f.name,
+        onclick: () => { if (f.selectable) openFolder(a.name, f); } },
+      h("span", { class: "ico" }, folderIcon(f)), h("span", { class: "lbl" }, f.label), cnt);
+    if (f.selectable) {
+      el.addEventListener("dragover", e => {
+        if (!drag) return; e.preventDefault(); e.dataTransfer.dropEffect = "move";
+        el.classList.add("drop"); el.classList.toggle("bad", !drag.some(m => m.account === a.name));
+      });
+      el.addEventListener("dragleave", () => el.classList.remove("drop", "bad"));
+      el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("drop", "bad"); const ms = drag; endDrag(); if (ms) moveMails(ms, a.name, f); });
+    }
+    box.append(el);
+  });
+  box.append(h("button", { class: "fold newf", style: { "padding-left": "10px" }, onclick: () => newFolder(a.name) }, h("span", { class: "ico" }, "＋"), h("span", { class: "lbl" }, "Neuer Ordner")));
+  return box;
+}
+
+function renderKpis() {
+  const unread = S.mails.filter(m => m.unread).length;
+  const today = S.mails.filter(m => dayKey(m.d) === dayKey(new Date()));
+  countUp($("#k-unread"), unread);
+  const most = {}; S.mails.filter(m => m.unread).forEach(m => most[m.account] = (most[m.account] || 0) + 1);
+  const top = Object.entries(most).sort((a, b) => b[1] - a[1])[0];
+  $("#k-unread-f").textContent = top ? "die meisten in " + top[0] : "in allen Postfächern";
+  countUp($("#k-today"), today.length);
+  $("#k-today-f").textContent = today.filter(m => m.unread).length + " davon ungelesen";
+  countUp($("#k-total"), S.mails.length);
+  $("#k-total-f").textContent = "max. " + (S.settings.limit || 50) + " je Postfach";
+  const ok = S.accounts.filter(a => a.state === "ok").length;
+  $("#k-online").textContent = ok + "/" + S.accounts.length;
+  $("#k-online-f").textContent = S.accounts.some(a => a.state === "error") ? "Fehler prüfen ↙" : "Postfächer erreichbar";
+  // Sparkline (14 Tage)
+  const days = last14(), sp = $("#spark"); sp.textContent = "";
+  const counts = days.map(d => S.mails.filter(m => dayKey(m.d) === dayKey(d)).length), mx = Math.max(1, ...counts);
+  const pts = counts.map((c, i) => [i * (140 / 13), 50 - (c / mx) * 44]);
+  const dLine = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const gr = svg("linearGradient", { id: "sg", x1: 0, y1: 0, x2: 0, y2: 1 });
+  gr.append(svg("stop", { offset: 0, "stop-color": "#22e4ff", "stop-opacity": .5 }), svg("stop", { offset: 1, "stop-color": "#22e4ff", "stop-opacity": 0 }));
+  const defs = svg("defs", {}); defs.append(gr); sp.append(defs);
+  sp.append(svg("path", { d: dLine + " L140 54 L0 54 Z", fill: "url(#sg)" }));
+  sp.append(svg("path", { d: dLine, fill: "none", stroke: "#22e4ff", "stroke-width": 2.2, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" }));
+  // Ring
+  const ring = $("#ring"); ring.textContent = "";
+  const frac = S.accounts.length ? ok / S.accounts.length : 0, r = 26, C = 2 * Math.PI * r;
+  ring.append(svg("circle", { cx: 32, cy: 32, r, fill: "none", stroke: "rgba(255,255,255,.08)", "stroke-width": 7 }));
+  ring.append(svg("circle", { cx: 32, cy: 32, r, fill: "none", stroke: "#c6ff3d", "stroke-width": 7, "stroke-linecap": "round",
+    "stroke-dasharray": `${C * frac} ${C}`, transform: "rotate(-90 32 32)" }));
+}
+
+function last14() { const out = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); out.push(d); } return out; }
+
+function renderBars() {
+  const el = $("#bars"); el.textContent = "";
+  const days = last14(), W = 700, H = 190, padB = 22, bw = W / 14;
+  const per = days.map(d => S.accounts.map(a => S.mails.filter(m => m.account === a.name && dayKey(m.d) === dayKey(d)).length));
+  const mx = Math.max(1, ...per.map(r => r.reduce((x, y) => x + y, 0)));
+  for (let g = 1; g <= 3; g++) el.append(svg("line", { x1: 0, x2: W, y1: (H - padB) * (1 - g / 3) + 1, y2: (H - padB) * (1 - g / 3) + 1, stroke: "rgba(255,255,255,.06)", "stroke-dasharray": "3 5" }));
+  days.forEach((d, i) => {
+    const grp = svg("g", {}); let y = H - padB;
+    const total = per[i].reduce((x, y) => x + y, 0);
+    per[i].forEach((c, ai) => {
+      if (!c) return; const hgt = (c / mx) * (H - padB - 14);
+      y -= hgt;
+      grp.append(svg("rect", { x: i * bw + bw * .2, y, width: bw * .6, height: Math.max(hgt - 2, 1), rx: 5, fill: colorOf(S.accounts[ai].color) }));
+    });
+    const t = svg("title", {}); t.textContent = d.toLocaleDateString("de-DE") + ": " + total + " Mails"; grp.append(t);
+    const lab = svg("text", { x: i * bw + bw / 2, y: H - 6, "text-anchor": "middle" });
+    lab.textContent = i === 13 ? "heute" : d.toLocaleDateString("de-DE", { weekday: "short" }).slice(0, 2) + " " + d.getDate();
+    if (i === 13) lab.setAttribute("style", "fill:#c6ff3d");
+    el.append(grp, lab);
+  });
+  const lg = $("#legend"); lg.textContent = "";
+  S.accounts.forEach(a => lg.append(h("span", { style: { "--c": colorOf(a.color) } }, a.name)));
+}
+
+function renderDonut() {
+  const el = $("#donut"); el.textContent = "";
+  const parts = S.accounts.map(a => ({ c: colorOf(a.color), n: S.mails.filter(m => m.account === a.name && m.unread).length })).filter(p => p.n);
+  const total = parts.reduce((x, p) => x + p.n, 0);
+  countUp($("#donut-n"), total);
+  const r = 15.9155; // Umfang 100
+  el.append(svg("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "rgba(255,255,255,.07)", "stroke-width": 5 }));
+  let off = 0;
+  parts.forEach(p => {
+    const len = p.n / total * 100;
+    el.append(svg("circle", { cx: 21, cy: 21, r, fill: "none", stroke: p.c, "stroke-width": 5, "stroke-dasharray": `${Math.max(len - 1.2, .5)} ${100 - Math.max(len - 1.2, .5)}`, "stroke-dashoffset": -off, "stroke-linecap": "round" }));
+    off += len;
+  });
+}
+
+function renderSenders() {
+  const box = $("#senders"); box.textContent = "";
+  const cnt = {}; S.mails.forEach(m => { const k = m.from || m.from_addr; cnt[k] = (cnt[k] || 0) + 1; });
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (!top.length) { box.append(h("div", { class: "empty-mini" }, "Noch keine Daten")); return; }
+  const mx = top[0][1];
+  top.forEach(([n, c]) => box.append(h("button", { class: "sender", style: { border: "0", background: "none", padding: "0", "text-align": "left", cursor: "pointer" }, title: "Nach diesem Absender filtern",
+    onclick: () => { $("#q").value = n; filter.q = n.toLowerCase(); shown = 150; renderList(); $("#inbox").scrollIntoView({ behavior: "smooth" }); } },
+    h("span", { class: "n" }, n), h("span", { class: "c" }, c), h("span", { class: "bar" }, h("i", { style: { width: (c / mx * 100) + "%" } })))));
+}
+
+function filtered() {
+  return curMails().filter(m => (view || !filter.account || m.account === filter.account) && (!filter.unread || m.unread) &&
+    (!filter.q || (m.subject + " " + m.from + " " + m.from_addr).toLowerCase().includes(filter.q)));
+}
+
+function renderList() {
+  const list = $("#list"); list.textContent = "";
+  const items = filtered();
+  $("#inbox-title").firstChild.textContent = view ? view.account + " · " + (view.path || view.label) : filter.account || "Posteingang";
+  $("#inbox-count").textContent = items.length + (filter.unread ? " ungelesen" : items.length === 1 ? " Nachricht" : " Nachrichten");
+  $("#f-unread").classList.toggle("on", filter.unread); $("#f-unread").classList.toggle("glow", filter.unread);
+  if (!S.accounts.length) {
+    list.append(h("div", { class: "welcome" }, h("div", { class: "big" }, "Los geht's."),
+      h("p", {}, "Füge dein erstes Postfach hinzu. WEB.DE, GMX, Gmail, Proton über die Bridge und andere IMAP-Konten werden unterstützt."),
+      h("button", { class: "btn primary", onclick: () => openAccount(null) }, "+ Postfach hinzufügen")));
+    return;
+  }
+  renderFolderActs(items);
+  const busy = view ? view.loading : S.loading;
+  if (!items.length) {
+    list.append(h("div", { class: "empty" }, h("div", { class: "big" }, busy ? "…" : "Leer."),
+      h("p", {}, busy ? (view ? "Ordner wird geladen." : "Postfächer werden abgerufen.") : view?.error ? "Fehler: " + view.error
+        : filter.unread ? "Keine ungelesenen Mails. Stark." : view && !filter.q ? "Dieser Ordner ist leer." : "Nichts gefunden.")));
+    updateSel();
+    return;
+  }
+  const showTo = view && (view.special === "sent" || view.special === "drafts");
+  let lastDay = null;
+  items.slice(0, shown).forEach((m, i) => {
+    const dl = dayLabel(m.d);
+    if (dl !== lastDay) { list.append(h("div", { class: "day" }, dl)); lastDay = dl; }
+    const c = accColor(m.account);
+    const who = showTo ? "An: " + (m.to || "?") : m.from || m.from_addr;
+    list.append(h("button", { class: "mail" + (m.unread ? " unread" : "") + (openKey === keyOf(m) ? " sel" : "") + (picked.has(keyOf(m)) ? " picked" : ""), style: { "--c": c, "animation-delay": Math.min(i, 20) * 18 + "ms" },
+        "data-key": keyOf(m), onclick: e => rowClick(e, m), title: m.from_addr, draggable: "true",
+        ondragstart: e => startDrag(e, m), ondragend: endDrag },
+      h("div", { class: "avatar", title: "Auswählen" }, initials(showTo ? m.to : m.from || m.from_addr)),
+      h("div", { style: { "min-width": "0" } },
+        h("div", { class: "who" }, h("b", {}, who), filter.account || view ? null : h("span", { class: "tag" }, m.account)),
+        h("div", { class: "subj" }, m.subject)),
+      h("div", { class: "when" }, rel(m.d))));
+  });
+  updateSel();
+  if (items.length > shown) list.append(h("button", { class: "btn more", onclick: () => { shown += 150; renderList(); } }, `Weitere ${Math.min(150, items.length - shown)} anzeigen`));
+}
+
+// ---------- Lesen ----------
+let openMailObj = null, openMailData = null;
+async function openMail(m) {
+  openKey = keyOf(m); openMailObj = m; openMailData = null;
+  const dr = $("#drawer"), c = accColor(m.account);
+  dr.style.setProperty("--c", c); dr.textContent = "";
+  dr.append(h("div", { class: "stripe" }), h("header", {}, h("h2", {}, m.subject), h("div", { class: "meta" }, h("dt", {}, "Von"), h("dd", {}, m.from + (m.from_addr && m.from_addr !== m.from ? " <" + m.from_addr + ">" : "")))),
+    h("div", { class: "loader" }, h("i"), h("i"), h("i")));
+  dr.classList.add("on"); dr.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("on");
+  renderList();
+  try {
+    const loc = `account=${encodeURIComponent(m.account)}&folder=${encodeURIComponent(m.folder)}&uid=${encodeURIComponent(m.uid)}`;
+    const d = await api(`/api/message?${loc}`);
+    if (openKey !== keyOf(m)) return;
+    openMailData = d;
+    const meta = h("dl", { class: "meta" }, h("dt", {}, "Von"), h("dd", {}, d.from), h("dt", {}, "An"), h("dd", {}, d.to),
+      d.cc ? [h("dt", {}, "Cc"), h("dd", {}, d.cc)] : null, h("dt", {}, "Datum"), h("dd", {}, m.d.toLocaleString("de-DE", { dateStyle: "full", timeStyle: "short" })),
+      h("dt", {}, "Postfach"), h("dd", { style: { color: c } }, m.account + (view && view.folder === m.folder ? " · " + (view.path || view.label) : "")));
+    const seenBtn = h("button", { class: "btn lime", disabled: !m.unread, onclick: async () => {
+      seenBtn.disabled = true;
+      try { await api("/api/seen", { account: m.account, folder: m.folder, uid: m.uid }); if (m.unread) bumpUnseen(m.account, m.folder, -1); m.unread = false;
+        const twin = S.mails.find(x => keyOf(x) === keyOf(m)); if (twin) twin.unread = false; render(); toast("Als gelesen markiert", "ok"); }
+      catch (e) { seenBtn.disabled = false; toast(e.message, "err"); } } }, m.unread ? "✓ Als gelesen markieren" : "✓ Gelesen");
+    const atts = d.attachments.length ? h("div", { class: "atts" }, d.attachments.map((a, i) =>
+      h("a", { class: "att", href: `/api/attachment?${loc}&i=${i}&t=${encodeURIComponent(TOKEN)}`, download: a.name },
+        "⬇ ", a.name, h("small", {}, fmtSize(a.size))))) : null;
+    dr.textContent = "";
+    dr.append(h("div", { class: "stripe" }), h("header", {}, h("h2", {}, d.subject || m.subject), meta,
+      h("div", { class: "d-actions" },
+        h("button", { class: "btn primary", title: "Antworten (A)", disabled: !d.reply, onclick: () => openReply(m, d, false) }, "↩ Antworten"),
+        d.reply?.cc_all?.length ? h("button", { class: "btn", title: "Allen antworten", onclick: () => openReply(m, d, true) }, "↩ Allen antworten") : null,
+        h("button", { class: "btn", title: "Weiterleiten, mit den Anhängen (W)", onclick: () => openCompose("forward", m, d) }, "➦ Weiterleiten"),
+        seenBtn,
+        h("button", { class: "btn", title: "Als .eml in der Ablage speichern, Mail bleibt im Postfach", onclick: e => archiveMail(m, false, e.currentTarget) }, "⤓ Ablegen"),
+        h("button", { class: "btn", title: "Speichern und danach auf dem Server in den Papierkorb verschieben", onclick: e => archiveMail(m, true, e.currentTarget) }, "⤓ Ablegen & löschen"),
+        h("button", { class: "btn", title: "Auf dem Server in einen anderen Ordner verschieben", onclick: () => openMove([m]) }, "↪ Verschieben …"),
+        h("button", { class: "btn danger", title: inTrash([m]) ? "Liegt schon im Papierkorb: endgültig löschen (Entf)" : "Auf dem Server in den Papierkorb verschieben (Entf)", onclick: e => deleteMail(m, e.currentTarget) }, inTrash([m]) ? "🗑 Endgültig löschen" : "🗑 Löschen"),
+        h("button", { class: "btn", onclick: closeDrawer }, "Schließen (Esc)")), atts),
+      h("div", { class: "body" }, d.body));
+  } catch (e) {
+    if (openKey !== keyOf(m)) return;
+    dr.querySelector(".loader")?.replaceWith(h("div", { class: "body", style: { color: "var(--red)" } }, "Fehler beim Laden: " + e.message));
+  }
+}
+const fmtSize = b => b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : (b / 1048576).toFixed(1) + " MB";
+// ---------- Löschen und Ablage ----------
+async function serverDelete(path, body, n = 1) {
+  try { return await api(path, body); }
+  catch (e) {
+    if (e.code !== "no_trash") throw e;
+    if (!confirm(`Im Postfach ${body.account} wurde auf dem Server kein Papierkorb gefunden.\n\n${n === 1 ? "Die Mail" : n + " Mails"} endgültig löschen? Das lässt sich nicht rückgängig machen.`)) return null;
+    return await api(path, { ...body, permanent: true });
+  }
+}
+async function deleteMail(m, btn) {
+  if (!confirm(askText([m], "auf dem Server löschen"))) return;
+  if (btn) btn.disabled = true;
+  const r = await bulk([m], { del: true });
+  if (btn && !r.gone.length) btn.disabled = false;
+}
+async function archiveMail(m, alsoDelete, btn) {
+  if (alsoDelete && !confirm(askText([m], "ablegen und danach auf dem Server löschen"))) return;
+  if (btn) btn.disabled = true;
+  const r = await bulk([m], { save: true, del: alsoDelete });
+  if (btn && !alsoDelete && r.saved) btn.textContent = "✓ Abgelegt";
+  else if (btn && !r.gone.length) btn.disabled = false;
+}
+// ---------- Mehrfachauswahl ----------
+function rowClick(e, m) {
+  const k = keyOf(m);
+  if (e.shiftKey && lastPick) {
+    const vis = filtered().slice(0, shown).map(keyOf), a = vis.indexOf(lastPick), b = vis.indexOf(k);
+    if (a >= 0 && b >= 0) { vis.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => picked.add(x)); lastPick = k; updateSel(); return; }
+  }
+  if (e.ctrlKey || e.metaKey || e.target.closest(".avatar") || picked.size) {
+    picked.has(k) ? picked.delete(k) : picked.add(k); lastPick = k; updateSel(); return;
+  }
+  openMail(m);
+}
+function renderFolderActs(items) {
+  const box = $("#folder-acts"); box.textContent = "";
+  $("#f-pickall").style.display = items.length && !picked.size ? "" : "none";
+  if (!view || (view.special !== "trash" && view.special !== "junk")) return;
+  const node = folderNode(view.account, view.folder), n = node?.total ?? view.mails.length;
+  if (!n && !view.mails.length) return;
+  box.append(view.special === "trash"
+    ? h("button", { class: "btn dangerfill", id: "empty-folder", title: "Alle Mails im Papierkorb endgültig löschen", onclick: e => emptyFolder(e.currentTarget) }, `🗑 Papierkorb leeren (${n})`)
+    : h("button", { class: "btn dangerfill", id: "empty-folder", title: "Alle Mails im Spam-Ordner in den Papierkorb verschieben", onclick: e => emptyFolder(e.currentTarget) }, `🗑 Spam leeren (${n})`));
+}
+async function emptyFolder(btn) {
+  const v = view; if (!v) return;
+  const n = folderNode(v.account, v.folder)?.total ?? v.mails.length, trash = v.special === "trash";
+  const what = n === 1 ? "Die Mail wird" : `Alle ${n} Mails werden`;
+  if (!confirm(trash ? `Papierkorb von ${v.account} leeren?
+
+${what} auf dem Server endgültig gelöscht – auch die, die hier nicht angezeigt werden. Das lässt sich nicht rückgängig machen.`
+    : `Spam-Ordner „${v.label}“ von ${v.account} leeren?
+
+${what} auf dem Server in den Papierkorb verschoben – auch die, die hier nicht angezeigt werden. Dort lassen sie sich noch zurückholen.`)) return;
+  btn.disabled = true;
+  try {
+    const r = await api("/api/folder/empty", { account: v.account, folder: v.folder });
+    const cnt = r.count === 1 ? "1 Mail" : r.count + " Mails";
+    const tname = r.result.slice(6);
+    toast(r.result === "empty" ? "Der Ordner war schon leer" : r.result === "expunged" ? `Papierkorb geleert: ${cnt} endgültig gelöscht`
+      : `Spam geleert: ${cnt} in den Papierkorb${tname.toLowerCase() === "papierkorb" ? "" : " („" + tname + "“)"} verschoben`, "ok");
+    const node = folderNode(v.account, v.folder); if (node) { node.total = 0; node.unseen = 0; }
+    if (view === v) { dropMails(v.mails.slice()); openFolder(v.account, v.node, true); }
+    else loadFolders(v.account);
+  } catch (e) { btn.disabled = false; toast(e.code === "no_trash" ? "Kein Papierkorb auf dem Server gefunden – Spam bleibt liegen." : e.message, "err"); }
+}
+function updateSel() {
+  const live = new Set(curMails().map(keyOf));
+  [...picked].forEach(k => live.has(k) || picked.delete(k));
+  document.querySelectorAll("#list .mail").forEach(el => el.classList.toggle("picked", picked.has(el.dataset.key)));
+  $("#selbar").classList.toggle("on", picked.size > 0);
+  $("#f-pickall").style.display = picked.size || !filtered().length ? "none" : "";
+  $("#hint-sel").style.visibility = picked.size || !curMails().length ? "hidden" : "";
+  $("#sel-del").textContent = inTrash(pickedMails()) ? "🗑 Endgültig löschen" : "🗑 Löschen";
+  $("#sel-nospam").style.display = view?.special === "junk" && FT[view.account]?.inbox ? "" : "none";
+  $("#sel-n").textContent = picked.size === 1 ? "1 ausgewählt" : picked.size + " ausgewählt";
+}
+function clearSel() { picked.clear(); lastPick = null; updateSel(); }
+const pickedMails = () => curMails().filter(m => picked.has(keyOf(m)));
+// Liegen die Mails schon im Papierkorb? Dann löscht der Server endgültig.
+const inTrash = ms => ms.length > 0 && ms.every(m => folderNode(m.account, m.folder)?.special === "trash");
+function byAccount(mails) { const g = {}; mails.forEach(m => (g[m.account] ||= []).push(m)); return g; }
+
+// Speichern und/oder Löschen für beliebig viele Mails, je Postfach ein Aufruf
+async function bulk(mails, { save, del }) {
+  let saved = 0, gone = [], failed = [], trashNames = new Set(), expunged = false;
+  const groups = {}; mails.forEach(m => (groups[m.account + "\u001f" + m.folder] ||= []).push(m));
+  for (const ms of Object.values(groups)) {
+    const acc = ms[0].account, folder = ms[0].folder, uids = ms.map(m => m.uid);
+    try {
+      if (save) { const r = await api("/api/archive", { account: acc, folder, uids }); saved += r.saved.length; }
+      if (del) {
+        const r = await serverDelete("/api/delete", { account: acc, folder, uids }, ms.length);
+        if (r) { gone.push(...ms); r.result === "expunged" ? expunged = true : trashNames.add(r.result.slice(6)); }
+      }
+    } catch (e) { failed.push(acc + ": " + e.message); }
+  }
+  if (gone.length) dropMails(gone);
+  const parts = [];
+  if (saved) parts.push(saved + (saved === 1 ? " Mail abgelegt" : " Mails abgelegt"));
+  if (gone.length) parts.push(gone.length + (gone.length === 1 ? " Mail " : " Mails ") +
+    (expunged && !trashNames.size ? "endgültig gelöscht" : "in den Papierkorb verschoben" + (trashNames.size ? " (" + [...trashNames].join(", ") + ")" : "")));
+  if (parts.length) toast(parts.join(", "), "ok");
+  failed.forEach(f => toast(f, "err"));
+  return { saved, gone, failed };
+}
+function askText(mails, what) {
+  const n = mails.length, accs = Object.keys(byAccount(mails));
+  const head = n === 1 ? `Mail „${mails[0].subject}“` : n + " Mails";
+  const tail = inTrash(mails) ? (n === 1 ? "Sie liegt" : "Sie liegen") + " schon im Papierkorb und " + (n === 1 ? "wird" : "werden") + " endgültig gelöscht. Das lässt sich nicht rückgängig machen."
+    : (n === 1 ? "Sie wird" : "Sie werden") + " auf dem Server in den Papierkorb verschoben.";
+  return `${head} ${what}?\n\nPostfach: ${accs.join(", ")}\n${tail}`;
+}
+// Mails aus der Ansicht nehmen (nach Löschen oder Verschieben)
+function dropMails(ms) {
+  const g = new Set(ms.map(keyOf));
+  S.mails = S.mails.filter(m => !g.has(keyOf(m)));
+  if (view) view.mails = view.mails.filter(m => !g.has(keyOf(m)));
+  g.forEach(k => { knownKeys.delete(k); picked.delete(k); });
+  if (openKey && g.has(openKey)) closeDrawer();
+  [...new Set(ms.map(m => m.account))].forEach(a => FT[a]?.folders && loadFolders(a));
+  render();
+}
+
+// ---------- Verschieben ----------
+async function moveMails(mails, account, target) {
+  const mine = mails.filter(m => m.account === account), others = [...new Set(mails.filter(m => m.account !== account).map(m => m.account))];
+  if (!mine.length) {
+    toast(`Verschieben geht nur innerhalb eines Postfachs. Die Mails gehören zu ${others.join(", ")}, der Ordner „${target.label}“ zu ${account}.`, "err");
+    return { moved: [] };
+  }
+  const todo = mine.filter(m => m.folder !== target.name);
+  if (!todo.length) { toast(`Schon im Ordner „${target.label}“`); return { moved: [] }; }
+  const groups = {}; todo.forEach(m => (groups[m.folder] ||= []).push(m));
+  const moved = [], failed = [];
+  for (const [folder, ms] of Object.entries(groups)) {
+    try { await api("/api/move", { account, folder, uids: ms.map(m => m.uid), target: target.name }); moved.push(...ms); }
+    catch (e) { failed.push(e.message); }
+  }
+  if (moved.length) {
+    dropMails(moved);
+    toast(`${moved.length === 1 ? "1 Mail" : moved.length + " Mails"} nach „${target.path || target.label}“ verschoben` +
+      (others.length ? ` · Mails aus ${others.join(", ")} bleiben, wo sie sind (anderes Postfach)` : ""), "ok");
+    if (target.name === FT[account]?.inbox) { clearTimeout(poll.t); poll.t = setTimeout(poll, 900); }
+  }
+  failed.forEach(f => toast(account + ": " + f, "err"));
+  return { moved };
+}
+function startDrag(e, m) {
+  const k = keyOf(m);
+  drag = picked.has(k) ? pickedMails() : [m];
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", drag.map(x => x.subject).join("\n"));
+  const ghost = h("div", { class: "dragghost" }, drag.length === 1 ? "1 Mail verschieben" : drag.length + " Mails verschieben");
+  document.body.append(ghost); e.dataTransfer.setDragImage(ghost, 12, 12); setTimeout(() => ghost.remove(), 0);
+  const keys = new Set(drag.map(keyOf));
+  document.querySelectorAll("#list .mail").forEach(el => keys.has(el.dataset.key) && el.classList.add("dragging"));
+  [...new Set(drag.map(x => x.account))].forEach(a => { if (!FT[a]?.open) openTree(a, true); });
+}
+function endDrag() {
+  drag = null;
+  document.querySelectorAll(".mail.dragging").forEach(el => el.classList.remove("dragging"));
+  document.querySelectorAll(".fold.drop").forEach(el => el.classList.remove("drop", "bad"));
+}
+let moving = null;
+async function openMove(mails) {
+  if (!mails.length) return;
+  const groups = byAccount(mails), rows = $("#mv-rows"); rows.textContent = "";
+  moving = { groups, selects: {} };
+  $("#mv-title").textContent = mails.length === 1 ? "Mail verschieben" : mails.length + " Mails verschieben";
+  const accs = Object.keys(groups);
+  $("#mv-note").textContent = (accs.length > 1 ? "Je Postfach getrennt: Mails bleiben in ihrem eigenen Postfach. " : "") +
+    "Verschoben wird auf dem Server; die Webmail zeigt die Mails danach im neuen Ordner.";
+  $("#dlg-move").showModal();
+  for (const acc of accs) {
+    const sel = h("select", { id: "mv-" + accs.indexOf(acc), disabled: true }, h("option", {}, "Ordner werden geladen …"));
+    rows.append(h("label", { for: sel.id, style: { color: accColor(acc) } }, acc + (accs.length > 1 ? ` (${groups[acc].length})` : "")), sel);
+    moving.selects[acc] = sel;
+  }
+  for (const acc of accs) fillMoveSelect(acc);
+}
+async function fillMoveSelect(acc, chosen) {
+  const sel = moving.selects[acc], ft = await ensureFolders(acc);
+  sel.textContent = "";
+  if (!ft.folders) { sel.append(h("option", { value: "" }, "Ordner nicht lesbar: " + (ft.error || "?"))); return; }
+  const here = new Set(moving.groups[acc].map(m => m.folder));
+  sel.append(h("option", { value: "" }, "– Zielordner wählen –"));
+  ft.folders.forEach(f => sel.append(h("option", { value: f.name, disabled: !f.selectable || (here.size === 1 && here.has(f.name)) },
+    "\u2003".repeat(f.depth) + folderIcon(f) + " " + f.label + (here.size === 1 && here.has(f.name) ? " (hier)" : ""))));
+  sel.append(h("option", { value: "\u0000new" }, "＋ Neuer Ordner …"));
+  sel.disabled = false;
+  if (chosen) sel.value = chosen;
+  sel.onchange = async () => {
+    if (sel.value !== "\u0000new") return;
+    sel.value = ""; const name = await newFolder(acc);
+    if (name) fillMoveSelect(acc, name);
+  };
+}
+$("#mv-cancel").onclick = () => $("#dlg-move").close();
+$("#mv-ok").onclick = async () => {
+  const jobs = Object.entries(moving.selects).filter(([, sel]) => sel.value && sel.value !== "\u0000new");
+  if (!jobs.length) { toast("Bitte einen Zielordner wählen", "err"); return; }
+  $("#dlg-move").close();
+  for (const [acc, sel] of jobs) await moveMails(moving.groups[acc], acc, folderNode(acc, sel.value));
+};
+async function bulkAction(kind) {
+  const ms = pickedMails(); if (!ms.length) return;
+  if (kind !== "save" && !confirm(askText(ms, kind === "del" ? "auf dem Server löschen" : "ablegen und danach auf dem Server löschen"))) return;
+  document.querySelectorAll("#selbar button").forEach(b => b.disabled = true);
+  try { const r = await bulk(ms, { save: kind !== "del", del: kind !== "save" }); if (kind === "save" && !r.failed.length) clearSel(); }
+  finally { document.querySelectorAll("#selbar button").forEach(b => b.disabled = false); updateSel(); }
+}
+$("#sel-all").onclick = () => { filtered().forEach(m => picked.add(keyOf(m))); updateSel(); };
+$("#sel-none").onclick = clearSel;
+$("#sel-del").onclick = () => bulkAction("del");
+$("#sel-move").onclick = () => openMove(pickedMails());
+$("#sel-nospam").onclick = () => { const inbox = folderNode(view.account, FT[view.account].inbox); if (inbox) moveMails(pickedMails(), view.account, inbox); };
+$("#f-pickall").onclick = () => $("#sel-all").click();
+$("#sel-arch").onclick = () => bulkAction("save");
+$("#sel-archdel").onclick = () => bulkAction("savedel");
+
+$("#open-archive").onclick = () => api("/api/open-archive", {}).catch(e => toast(e.message, "err"));
+
+function closeDrawer() { openKey = null; $("#drawer").classList.remove("on"); $("#drawer").setAttribute("aria-hidden", "true"); $("#scrim").classList.remove("on"); renderList(); }
+
+// ---------- Antworten ----------
+const MAX_ATT = 20 * 1024 * 1024;
+let replyCtx = null;
+function quoteText(m, d) {
+  const when = m.d.toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" });
+  return "\n\n\nAm " + when + " schrieb " + d.from + ":\n" + (d.body || "").replace(/\r/g, "").split("\n").map(l => "> " + l).join("\n");
+}
+function fwdText(m, d) {
+  const when = m.d.toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" });
+  return "\n\n\n-------- Weitergeleitete Nachricht --------\nBetreff: " + (d.subject || m.subject) + "\nDatum: " + when +
+    "\nVon: " + d.from + "\nAn: " + d.to + (d.cc ? "\nCc: " + d.cc : "") + "\n\n" + (d.body || "").replace(/\r/g, "");
+}
+function setFrom(name) {
+  const acc = S.accounts.find(a => a.name === name);
+  replyCtx.account = name;
+  $("#rp-from").textContent = acc?.from_name ? acc.from_name + " <" + acc.user + ">" : acc?.user || name;
+  $("#rp-from").style.color = accColor(name);
+}
+// mode: "reply" | "forward" | "new"
+function openCompose(mode, m, d, all) {
+  if (mode === "new" && !S.accounts.length) { toast("Erst ein Postfach hinzufügen", "err"); return; }
+  const cur = view ? view.account : filter.account;           // gerade angezeigtes Postfach als Absender vorschlagen
+  const account = m ? m.account : (cur && S.accounts.some(a => a.name === cur) ? cur : S.accounts[0].name);
+  replyCtx = { mode, m: m || null, files: [], fwd: [] };
+  const sel = $("#rp-acc");
+  sel.hidden = mode !== "new" || S.accounts.length < 2;
+  sel.textContent = ""; S.accounts.forEach(a => sel.append(h("option", { value: a.name }, a.name)));
+  sel.value = account;
+  setFrom(account);
+  if (mode !== "new") $("#rp-from").textContent += "  ·  Postfach " + account;
+  $("#rp-title").textContent = mode === "new" ? "Neue Mail" : mode === "forward" ? "Weiterleiten" : all ? "Allen antworten" : "Antworten";
+  $("#rp-to").value = mode === "reply" ? d.reply.to.join(", ") : "";
+  $("#rp-cc").value = mode === "reply" && all ? d.reply.cc_all.join(", ") : "";
+  $("#rp-subj").value = mode === "reply" ? d.reply.subject : mode === "forward" ? (d.forward_subject || "WG: " + (d.subject || m.subject)) : "";
+  $("#rp-text").value = mode === "reply" ? quoteText(m, d) : mode === "forward" ? fwdText(m, d) : "";
+  if (mode === "forward") replyCtx.fwd = d.attachments.map((a, i) => ({ i, name: a.name, size: a.size }));
+  replyCtx.initText = $("#rp-text").value;
+  renderFiles();
+  $("#rp-send").disabled = false; $("#rp-send").textContent = "➤ Senden";
+  $("#dlg-reply").showModal();
+  if (mode === "reply") { const ta = $("#rp-text"); ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; }
+  else { $("#rp-to").focus(); $("#rp-text").scrollTop = 0; }
+}
+function openReply(m, d, all) { openCompose("reply", m, d, all); }
+function renderFiles() {
+  const c = replyCtx, box = $("#rp-files"); box.textContent = "";
+  const total = c.files.reduce((x, f) => x + f.size, 0) + c.fwd.reduce((x, f) => x + f.size, 0);
+  if (!c.files.length && !c.fwd.length) { box.append("Anhänge: Dateien hierher ziehen oder „📎 Datei anhängen“"); return; }
+  const chip = (f, drop) => h("span", { class: "att" }, "📎 ", f.name, h("small", {}, fmtSize(f.size)),
+    h("button", { type: "button", title: "Anhang entfernen", "aria-label": "Anhang entfernen", onclick: () => { drop(); renderFiles(); } }, "✕"));
+  c.fwd.forEach((f, i) => box.append(chip(f, () => c.fwd.splice(i, 1))));
+  c.files.forEach((f, i) => box.append(chip(f, () => c.files.splice(i, 1))));
+  box.append(h("small", { style: { color: total > MAX_ATT ? "var(--red)" : "var(--faint)", "margin-left": "auto" } },
+    "zusammen " + fmtSize(total) + (total > MAX_ATT ? " – zu groß (max. 20 MB)" : "")));
+}
+function addFiles(list) { for (const f of list) replyCtx.files.push(f); renderFiles(); }
+const readB64 = f => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",", 2)[1] || ""); r.onerror = () => bad(r.error); r.readAsDataURL(f); });
+async function sendReply() {
+  const c = replyCtx; if (!c) return;
+  if (!$("#rp-to").value.trim()) { toast("Bitte einen Empfänger angeben", "err"); $("#rp-to").focus(); return; }
+  if (c.files.reduce((x, f) => x + f.size, 0) + c.fwd.reduce((x, f) => x + f.size, 0) > MAX_ATT) { toast("Anhänge zusammen über 20 MB – bitte verkleinern", "err"); return; }
+  if (c.mode === "new" && !$("#rp-subj").value.trim() && !confirm("Ohne Betreff senden?")) return;
+  const btn = $("#rp-send"); btn.disabled = true; btn.textContent = "Wird gesendet …";
+  try {
+    const attachments = [];
+    for (const f of c.files) attachments.push({ name: f.name, data: await readB64(f) });
+    const r = await api("/api/send", { mode: c.mode, account: c.account, folder: c.m?.folder, uid: c.m?.uid, to: $("#rp-to").value, cc: $("#rp-cc").value,
+      subject: $("#rp-subj").value, text: $("#rp-text").value, attachments, forward_attachments: c.fwd.map(f => f.i) });
+    $("#dlg-reply").close(); replyCtx = null;
+    const n = attachments.length + c.fwd.length;
+    toast((c.mode === "reply" ? "Antwort verschickt" : c.mode === "forward" ? "Weitergeleitet" : "Mail verschickt") +
+      (n ? ` (${n} ${n > 1 ? "Anhänge" : "Anhang"})` : "") + (r.copy ? ", Kopie in „" + r.copy + "“" : ""), "ok");
+    if (r.warning) toast(r.warning, "err");
+    if (FT[c.account]?.folders) loadFolders(c.account);
+  } catch (e) { btn.disabled = false; btn.textContent = "➤ Senden"; toast("Nicht verschickt: " + e.message, "err"); }
+}
+$("#rp-acc").onchange = e => setFrom(e.target.value);
+$("#rp-attach").onclick = () => $("#rp-file").click();
+$("#rp-file").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("#rp-send").onclick = sendReply;
+$("#rp-cancel").onclick = () => {
+  const c = replyCtx;
+  if (c && ($("#rp-text").value !== c.initText || c.files.length || (c.mode !== "reply" && $("#rp-to").value.trim())) && !confirm(c.mode === "reply" ? "Antwort verwerfen?" : "Mail verwerfen?")) return;
+  $("#dlg-reply").close();
+};
+$("#dlg-reply").addEventListener("cancel", e => { e.preventDefault(); $("#rp-cancel").click(); });
+$("#rp-form").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendReply(); } });
+const zone = $("#dlg-reply");
+zone.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); $("#rp-files").classList.add("over"); } });
+zone.addEventListener("dragleave", e => { if (e.target === zone || !zone.contains(e.relatedTarget)) $("#rp-files").classList.remove("over"); });
+zone.addEventListener("drop", e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); $("#rp-files").classList.remove("over"); addFiles(e.dataTransfer.files); });
+
+// ---------- Konto-Dialog ----------
+let editing = null;
+async function openAccount(a) {
+  if (!presets) presets = await api("/api/presets");
+  editing = a;
+  const sel = $("#f-preset"); if (!sel.options.length) Object.keys(presets.presets).forEach(k => sel.append(h("option", {}, k)));
+  $("#acc-title").textContent = a ? "Postfach bearbeiten" : "Postfach hinzufügen";
+  $("#acc-del").style.display = a ? "" : "none";
+  sel.value = a ? (presets.presets[a.preset] ? a.preset : "Eigener Server") : "WEB.DE";
+  $("#f-name").value = a ? a.name : ""; $("#f-user").value = a ? a.user : ""; $("#f-pw").value = "";
+  $("#f-pw").placeholder = a ? "leer lassen = unverändert" : "";
+  if (a) { $("#f-host").value = a.host; $("#f-port").value = a.port; $("#f-sec").value = a.security; $("#f-folder").value = a.folder;
+    $("#f-shost").value = a.smtp_host || ""; $("#f-sport").value = a.smtp_port || 587; $("#f-ssec").value = a.smtp_security || "STARTTLS"; $("#f-fname").value = a.from_name || ""; }
+  else applyPreset();
+  showHint(); $("#dlg-acc").showModal(); (a ? $("#f-pw") : $("#f-user")).focus();
+}
+function applyPreset() { const p = presets.presets[$("#f-preset").value]; $("#f-host").value = p.host; $("#f-port").value = p.port; $("#f-sec").value = p.security; $("#f-folder").value = "INBOX";
+  $("#f-shost").value = p.smtp_host; $("#f-sport").value = p.smtp_port; $("#f-ssec").value = p.smtp_security; }
+function showHint() { const t = presets.hints[$("#f-preset").value]; $("#f-hint").textContent = t || ""; $("#f-hint").classList.toggle("on", !!t); }
+function accPayload() {
+  return { original: editing ? editing.name : null, preset: $("#f-preset").value, name: $("#f-name").value, user: $("#f-user").value,
+    password: $("#f-pw").value, host: $("#f-host").value, port: $("#f-port").value, security: $("#f-sec").value, folder: $("#f-folder").value,
+    smtp_host: $("#f-shost").value, smtp_port: $("#f-sport").value, smtp_security: $("#f-ssec").value, from_name: $("#f-fname").value };
+}
+$("#f-preset").addEventListener("change", () => { applyPreset(); showHint(); });
+$("#acc-cancel").onclick = () => $("#dlg-acc").close();
+$("#acc-test").onclick = async e => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = "Teste …";
+  try { const r = await api("/api/account/test", accPayload()); toast(`Empfang ok – ${r.count} Nachrichten im Ordner`, "ok");
+    toast(r.smtp === true ? "Postausgang (SMTP) ok – Anmeldung erfolgreich, nichts gesendet" : "Postausgang (SMTP): " + r.smtp, r.smtp === true ? "ok" : "err"); }
+  catch (err) { toast("Verbindung fehlgeschlagen: " + err.message, "err"); }
+  b.disabled = false; b.textContent = "Verbindung testen";
+};
+$("#acc-save").onclick = async () => {
+  try { const r = await api("/api/account/save", accPayload()); $("#dlg-acc").close(); toast(`„${r.name}“ gespeichert`, "ok"); poll(); }
+  catch (err) { toast(err.message, "err"); }
+};
+$("#acc-del").onclick = async () => {
+  if (!editing || !confirm(`„${editing.name}“ aus der Digitalen Müllabfuhr entfernen?\nDas Postfach selbst bleibt unverändert.`)) return;
+  try { await api("/api/account/delete", { name: editing.name }); if (filter.account === editing.name) filter.account = null; if (view?.account === editing.name) view = null; delete FT[editing.name]; $("#dlg-acc").close(); toast("Entfernt"); poll(); }
+  catch (err) { toast(err.message, "err"); }
+};
+
+// ---------- Einstellungen ----------
+function renderOrder() {
+  const box = $("#s-order"); box.textContent = "";
+  if (!S.accounts.length) { box.append(h("div", {}, h("span", { style: { color: "var(--faint)" } }, "Noch keine Postfächer"))); return; }
+  S.accounts.forEach(a => box.append(h("div", {}, h("span", { style: { color: colorOf(a.color) } }, "● "), h("span", {}, a.name),
+    h("button", { type: "button", "aria-label": "nach oben", onclick: () => move(a.name, -1) }, "↑"),
+    h("button", { type: "button", "aria-label": "nach unten", onclick: () => move(a.name, 1) }, "↓"))));
+}
+async function move(name, dir) { await api("/api/account/move", { name, dir }); await poll(); renderOrder(); }
+$("#open-settings").onclick = () => {
+  $("#s-limit").value = S.settings.limit; $("#s-int").value = S.settings.interval_min;
+  $("#s-auto").setAttribute("aria-checked", String(!!S.settings.autostart)); renderOrder(); $("#dlg-set").showModal();
+};
+$("#s-auto").onclick = e => e.currentTarget.setAttribute("aria-checked", String(e.currentTarget.getAttribute("aria-checked") !== "true"));
+$("#set-cancel").onclick = () => $("#dlg-set").close();
+$("#set-save").onclick = async () => {
+  try { await api("/api/settings", { limit: +$("#s-limit").value || 50, interval_min: +$("#s-int").value || 0, autostart: $("#s-auto").getAttribute("aria-checked") === "true" });
+    $("#dlg-set").close(); toast("Einstellungen gespeichert", "ok"); poll(); }
+  catch (err) { toast(err.message, "err"); }
+};
+
+// ---------- Bedienung ----------
+$("#refresh").onclick = refresh;
+$("#compose").onclick = () => openCompose("new");
+$("#add-acc").onclick = () => openAccount(null);
+$("#scrim").onclick = closeDrawer;
+$("#f-unread").onclick = () => { filter.unread = !filter.unread; shown = 150; renderList(); };
+$("#q").addEventListener("input", e => { filter.q = e.target.value.trim().toLowerCase(); shown = 150; renderList(); });
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  const dlg = document.querySelector("dialog[open]");
+  if (e.key === "Escape" && !dlg && $("#drawer").classList.contains("on")) closeDrawer();
+  else if (e.key === "Escape" && picked.size && !dlg) clearSel();
+  else if (e.key === "Delete" && !typing && !dlg && picked.size) bulkAction("del");
+  else if (e.key === "Delete" && !typing && !dlg && openKey && openMailObj) deleteMail(openMailObj);
+  else if ((e.key === "a" || e.key === "A") && (e.ctrlKey || e.metaKey) && !typing && !dlg) { e.preventDefault(); $("#sel-all").click(); }
+  else if (e.key === "/" && !typing) { e.preventDefault(); $("#q").focus(); }
+  else if ((e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !typing && !dlg && openKey && openMailObj && openMailData?.reply) { e.preventDefault(); openReply(openMailObj, openMailData, false); }
+  else if ((e.key === "w" || e.key === "W") && !e.ctrlKey && !e.metaKey && !typing && !dlg && openKey && openMailObj && openMailData) { e.preventDefault(); openCompose("forward", openMailObj, openMailData); }
+  else if ((e.key === "n" || e.key === "N") && !e.ctrlKey && !e.metaKey && !typing && !dlg) { e.preventDefault(); openCompose("new"); }
+  else if ((e.key === "v" || e.key === "V") && !typing && !dlg && !e.ctrlKey && !e.metaKey) { if (picked.size) openMove(pickedMails()); else if (openKey && openMailObj) openMove([openMailObj]); }
+  else if ((e.key === "r" || e.key === "R") && !typing && !e.ctrlKey && !document.querySelector("dialog[open]")) refresh();
+});
+setInterval(() => { renderHeader(); }, 60000);
+setInterval(() => api("/api/ping", {}).catch(() => {}), 30000);
+poll();
+</script>
+</body>
+</html>

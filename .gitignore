@@ -1,0 +1,9 @@
+# Persönliche Daten: Konten (mit verschlüsselten Passwörtern) und abgelegte Mails
+daten/
+ablage/
+# Gebaute Pakete und Zwischenablagen
+dist/
+werkzeuge/_cache/
+tests/_tmp/
+__pycache__/
+*.pyc
