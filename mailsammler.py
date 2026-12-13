@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 
 APP_NAME = "Digitale Müllabfuhr"
-APP_VERSION = "1.2"
+APP_VERSION = "1.3"
 CONFIG_DIR = os.environ.get("MAILSAMMLER_DATEN") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "daten")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "konten.json")
 
