@@ -246,6 +246,11 @@ main{padding:26px 30px 40px 14px;display:flex;flex-direction:column;gap:20px;min
 .att{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(34,228,255,.08);border:1px solid rgba(34,228,255,.3);color:var(--cyan);text-decoration:none;font-size:13px}
 .att:hover{background:rgba(34,228,255,.18)}
 .att small{color:var(--muted)}
+.att.risky{color:#ffb44d;background:rgba(255,180,77,.1);border-color:rgba(255,180,77,.5)}
+.drawer .body a.lnk{color:var(--cyan);text-decoration:underline;text-underline-offset:2px;cursor:pointer;word-break:break-all}
+.drawer .body a.lnk:hover{color:#fff}
+.drawer .body a.lnk-chip{display:inline-block;margin:0 2px;padding:0 7px;border-radius:8px;font-size:12px;line-height:1.6;text-decoration:none;
+  background:color-mix(in srgb,var(--cyan) 14%,transparent);border:1px solid color-mix(in srgb,var(--cyan) 35%,transparent);word-break:normal;white-space:nowrap}
 .drawer .body{flex:1;overflow:auto;padding:22px 26px 30px;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.65;color:#e4e1f7}
 .loader{display:flex;gap:6px;padding:30px 26px}
 .loader i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--pink));animation:pulse .9s infinite}
@@ -835,8 +840,13 @@ async function openMail(m) {
         const twin = S.mails.find(x => keyOf(x) === keyOf(m)); if (twin) twin.unread = false; render(); toast("Als gelesen markiert", "ok"); }
       catch (e) { seenBtn.disabled = false; toast(e.message, "err"); } } }, m.unread ? "✓ Als gelesen markieren" : "✓ Gelesen");
     const atts = d.attachments.length ? h("div", { class: "atts" }, d.attachments.map((a, i) =>
-      h("a", { class: "att", href: `/api/attachment?${loc}&i=${i}&t=${encodeURIComponent(TOKEN)}`, download: a.name },
-        "⬇ ", a.name, h("small", {}, fmtSize(a.size))))) : null;
+      riskyFile(a.name)
+        ? h("a", { class: "att risky", href: `/api/attachment?${loc}&i=${i}&t=${encodeURIComponent(TOKEN)}`, download: a.name,
+            title: "Vorsicht: Programm, Skript oder Datei mit Makros. Nur öffnen, wenn Sie den Absender kennen und die Datei erwartet haben.",
+            onclick: e => { if (!confirm(`„${a.name}“ ist ein Programm, ein Skript oder eine Datei mit Makros.\n\nSolche Anhänge sind ein häufiger Weg für Schadsoftware. Nur speichern, wenn Sie den Absender kennen und die Datei erwartet haben.\n\nTrotzdem speichern?`)) e.preventDefault(); } },
+            "⚠ ", a.name, h("small", {}, fmtSize(a.size)))
+        : h("a", { class: "att", href: `/api/attachment?${loc}&i=${i}&t=${encodeURIComponent(TOKEN)}`, download: a.name },
+            "⬇ ", a.name, h("small", {}, fmtSize(a.size))))) : null;
     dr.textContent = "";
     dr.append(h("div", { class: "stripe" }), h("header", {}, h("h2", {}, d.subject || m.subject), meta,
       h("div", { class: "d-actions" },
@@ -849,11 +859,46 @@ async function openMail(m) {
         h("button", { class: "btn", title: "Auf dem Server in einen anderen Ordner verschieben", onclick: () => openMove([m]) }, "↪ Verschieben …"),
         h("button", { class: "btn danger", title: inTrash([m]) ? "Liegt schon im Papierkorb: endgültig löschen (Entf)" : "Auf dem Server in den Papierkorb verschieben (Entf)", onclick: e => deleteMail(m, e.currentTarget) }, inTrash([m]) ? "🗑 Endgültig löschen" : "🗑 Löschen"),
         h("button", { class: "btn", onclick: closeDrawer }, "Schließen (Esc)")), atts),
-      h("div", { class: "body" }, d.body));
+      h("div", { class: "body" }, linkify(d.body)));
   } catch (e) {
     if (openKey !== keyOf(m)) return;
     dr.querySelector(".loader")?.replaceWith(h("div", { class: "body", style: { color: "var(--red)" } }, "Fehler beim Laden: " + e.message));
   }
+}
+// ---------- Links im Mailtext ----------
+// Nur über h()/Textknoten, nie als HTML. Ein Klick öffnet den Standardbrowser über den Server (der prüft den Link);
+// mailto: öffnet eine neue Mail. <Adresse> in spitzen Klammern (Linkziel aus HTML-Mails) erscheint als Kästchen mit
+// dem echten Servernamen, damit man sieht, wohin ein Link wirklich führt.
+const LINK_RE = /<((?:https?:\/\/|mailto:)[^\s<>"]+)>|((?:https?:\/\/|mailto:)[^\s<>"]+)/gi;
+// Anhänge, die beim Öffnen Code ausführen können (auch versteckt hinter Doppelendungen wie rechnung.pdf.exe)
+const RISKY_EXT = /\.(exe|com|scr|pif|bat|cmd|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|msi|msp|lnk|url|reg|jar|cpl|dll|iso|img|vhdx?|xlsm|xlsb|docm|dotm|pptm|xlam|ppam|one|chm|appx|msix|appref-ms|library-ms|scf)$/i;
+const riskyFile = name => RISKY_EXT.test(String(name || "").trim());
+function linkHost(u) { try { return new URL(u).hostname || u; } catch { return u; } }
+async function openLink(u) {
+  if (/^mailto:/i.test(u)) {
+    const addr = decodeURIComponent(u.slice(7).split("?")[0]);
+    openCompose("new"); $("#rp-to").value = addr; $("#rp-subj").focus(); return;
+  }
+  try { await api("/api/open-url", { url: u }); toast("Im Browser geöffnet: " + linkHost(u), "ok"); }
+  catch (e) { toast("Link nicht geöffnet: " + e.message, "err"); }
+}
+function linkNode(u, label, chip) {
+  const host = /^mailto:/i.test(u) ? u.slice(7).split("?")[0] : linkHost(u);
+  return h("a", { class: chip ? "lnk lnk-chip" : "lnk", href: "#", title: (/^mailto:/i.test(u) ? "Neue Mail an " : "Im Browser öffnen: ") + host + "\n" + u,
+    onclick: e => { e.preventDefault(); openLink(u); } }, label);
+}
+function linkify(text) {
+  const out = []; let last = 0;
+  for (const m of String(text || "").matchAll(LINK_RE)) {
+    let u = m[1] || m[2], tail = "";
+    if (!m[1]) { const t = u.match(/[).,;:!?»"'\]]+$/); if (t) { tail = t[0]; u = u.slice(0, -tail.length); } }
+    out.push(text.slice(last, m.index));
+    if (m[1]) out.push(linkNode(u, "↗ " + (/^mailto:/i.test(u) ? u.slice(7).split("?")[0] : linkHost(u)), true));
+    else out.push(linkNode(u, u, false), tail);
+    last = m.index + m[0].length;
+  }
+  out.push(String(text || "").slice(last));
+  return out;
 }
 const fmtSize = b => b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : (b / 1048576).toFixed(1) + " MB";
 // ---------- Löschen und Ablage ----------

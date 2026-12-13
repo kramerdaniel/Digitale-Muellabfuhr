@@ -4,7 +4,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TESTS = ["test_kern.py", "test_loeschen_alt.py", "test_leeren.py", "test_antworten.py", "test_neu_weiter.py"]
+TESTS = ["test_kern.py", "test_loeschen_alt.py", "test_leeren.py", "test_antworten.py", "test_neu_weiter.py",
+         "test_links.py"]
 
 failed = []
 for t in TESTS:

@@ -151,6 +151,9 @@ def mail_json(m):
             "date": m["date"].isoformat(), "unread": m["unread"]}
 
 
+# Links aus Mails im Standardbrowser des Systems öffnen (in Tests ersetzbar)
+open_external = webbrowser.open
+
 STATE = State()
 TOKEN = secrets.token_urlsafe(24)
 
@@ -385,6 +388,11 @@ class Handler(BaseHTTPRequestHandler):
                 acc, _ = STATE.folder_of(p.get("account") or "")
                 name = core.create_folder(acc, p.get("name") or "", p.get("parent") or None)
                 self._json({"ok": True, "name": name})
+            elif path == "/api/open-url":
+                url = core.safe_web_url(p.get("url") or "")
+                if not open_external(url):
+                    raise RuntimeError("Kein Browser gefunden, der den Link öffnen kann")
+                self._json({"ok": True})
             elif path == "/api/open-archive":
                 core.open_folder(core.ARCHIVE_DIR)
                 self._json({"ok": True, "path": core.ARCHIVE_DIR})

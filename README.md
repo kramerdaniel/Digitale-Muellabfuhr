@@ -77,6 +77,13 @@ Anbieter mit IMAP und SMTP geht über „Eigener Server“.
 - **Löschen** verschiebt die Mails auf dem Server in den Papierkorb des Postfachs (Taste Entf). Gibt es keinen,
   fragt das Programm vor dem endgültigen Löschen nach. Im Papierkorb selbst löscht „Endgültig löschen“ nach
   Rückfrage dauerhaft.
+- **Links** im Mailtext sind anklickbar und öffnen sich im Standardbrowser, `mailto:`-Links als neue Mail. Bei
+  HTML-Mails steht hinter dem Linktext ein Kästchen mit dem echten Ziel (z. B. „↗ login.boese.example“ hinter
+  „www.sparkasse.de“), so fallen gefälschte Links auf. Geöffnet werden nur Webadressen (http/https); `javascript:`,
+  Dateipfade, Netzwerkpfade und Windows-Sonderprotokolle lehnt das Programm ab. Mails werden nur als Text angezeigt,
+  Bilder und Skripte aus Mails werden nie geladen.
+- **Gefährliche Anhänge** (Programme, Skripte, Verknüpfungen, Office-Dateien mit Makros, auch versteckt wie
+  `Rechnung.pdf.exe`) sind orange mit ⚠ markiert und werden erst nach Rückfrage gespeichert.
 - **Ablegen** speichert die Mail unverändert als `.eml` unter `ablage/<Postfach>/`. Der Ordner-Knopf unten links
   öffnet die Ablage.
 - Abruf mit Taste R, Suche mit /.

@@ -22,6 +22,7 @@ import json
 import mimetypes
 import smtplib
 import time
+import urllib.parse
 from email.message import EmailMessage
 import os
 import re
@@ -936,22 +937,59 @@ def send_reply(acc: dict, msg: EmailMessage, reply_to_uid: str | None = None,
     return out
 
 
+LINK_SCHEMES = ("http", "https", "mailto")
+_BAD_URL_CHARS = re.compile(r'[\x00-\x20\x7f"<>\\]')
+
+
+def safe_web_url(url: str) -> str:
+    """Prüft einen Link aus einer Mail, bevor er im Browser geöffnet wird. Nur http/https mit Servernamen;
+    alles andere (javascript:, file:, Windows-Protokolle, Netzwerkpfade) wird abgelehnt."""
+    url = (url or "").strip()
+    if not url or len(url) > 4096 or _BAD_URL_CHARS.search(url):
+        raise ValueError("Ungültiger Link")
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
+        raise ValueError("Nur Links auf Webseiten (http/https) werden geöffnet")
+    if parts.username or parts.password:
+        raise ValueError("Link mit eingebetteten Anmeldedaten – aus Sicherheitsgründen nicht geöffnet")
+    return url
+
+
+def _link_target(href: str | None) -> str | None:
+    href = (href or "").strip()
+    if not href or len(href) > 4096 or _BAD_URL_CHARS.search(href):
+        return None
+    scheme = urllib.parse.urlsplit(href).scheme.lower()
+    return href if scheme in LINK_SCHEMES else None
+
+
 class _HtmlToText(HTMLParser):
     BLOCK = {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "table", "blockquote"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.out, self.skip = [], 0
+        self.out, self.skip, self.links = [], 0, []
 
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style", "head"):
             self.skip += 1
+        elif tag == "a":
+            # Linkziel merken; der Text des Links wird wie bisher ausgegeben
+            self.links.append((_link_target(dict(attrs).get("href")), len(self.out)))
         elif tag in self.BLOCK:
             self.out.append("\n")
 
     def handle_endtag(self, tag):
         if tag in ("script", "style", "head") and self.skip:
             self.skip -= 1
+        elif tag == "a" and self.links:
+            href, start = self.links.pop()
+            if href and not self.skip:
+                text = "".join(self.out[start:])
+                bare = href[7:] if href.lower().startswith("mailto:") else href
+                # Ziel immer sichtbar machen, außer der Linktext ist schon genau die Adresse
+                if bare not in text:
+                    self.out.append(f" <{href}>")
         elif tag in self.BLOCK:
             self.out.append("\n")
 
